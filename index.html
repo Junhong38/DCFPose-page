@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DCF-SAC</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Model-Free 6D Pose Estimation via 3D Registration with Distance-Color Fields. Reconstruct the reference object as a complete mesh, then register the query to it with Distance-Color Field Sample Consensus (DCF-SAC).">
+<meta property="og:title" content="Model-Free 6D Pose Estimation via 3D Registration with Distance-Color Fields">
+<meta property="og:description" content="Reconstruct the reference object as a complete mesh, then register the query to it with Distance-Color Field Sample Consensus (DCF-SAC).">
+<meta property="og:image" content="static/images/teaser.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #fbfbf9; --fg: #1d1f24; --muted: #5d636e; --rule: #e3e3de; --card: #ffffff;
+  --accent: #2c63c9; --accent-soft: #e8effb; --best: #1d1f24; --code-bg: #f2f2ee;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15171b; --fg: #e7e8ea; --muted: #9aa0ab; --rule: #2c3038; --card: #1d2026;
+    --accent: #7ea6ef; --accent-soft: #1f2a3d; --best: #ffffff; --code-bg: #1d2026; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #15171b; --fg: #e7e8ea; --muted: #9aa0ab; --rule: #2c3038; --card: #1d2026;
+  --accent: #7ea6ef; --accent-soft: #1f2a3d; --best: #ffffff; --code-bg: #1d2026; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); margin: 0;
+  font: 400 17px/1.65 Inter, "Helvetica Neue", Arial, sans-serif;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+main { max-width: 980px; margin: 0 auto; padding-block: 56px 72px; }
+h1, h2 { font-family: "Source Serif 4", Georgia, serif; font-weight: 600; letter-spacing: -0.01em; }
+h1 { font-size: clamp(28px, 4.6vw, 44px); line-height: 1.15; text-align: center; margin: 0 auto 22px; max-width: 880px; }
+h1 .acr { display: block; font-size: 0.5em; font-weight: 500; color: var(--accent); letter-spacing: 0.04em; margin-bottom: 10px; }
+h2 { font-size: 27px; margin: 0 0 14px; }
+section { margin-top: 64px; }
+p { margin: 0 0 14px; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.authors { text-align: center; font-size: 18.5px; }
+.authors span { white-space: nowrap; margin: 0 10px; }
+.authors sup, .affil sup { font-size: 0.68em; margin-left: 1px; }
+.affil { text-align: center; color: var(--muted); margin-top: 4px; }
+.affil span { white-space: nowrap; margin: 0 9px; }
+.links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 26px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 999px;
+  background: var(--fg); color: var(--bg); font-weight: 500; font-size: 15.5px;
+}
+.btn:hover { text-decoration: none; opacity: 0.85; }
+.btn svg { width: 17px; height: 17px; fill: currentColor; }
+.btn.soon { background: transparent; color: var(--muted); border: 1px solid var(--rule); cursor: default; }
+figure { margin: 0; }
+.panel { background: #fff; border-radius: 10px; border: 1px solid var(--rule); padding: 14px; }
+.panel img { display: block; width: 100%; height: auto; }
+figcaption { color: var(--muted); font-size: 15px; margin-top: 10px; }
+figcaption b { color: var(--fg); font-weight: 600; }
+.teaser { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr); gap: 34px; align-items: center; margin-top: 52px; }
+.teaser .tldr { font-size: 19px; line-height: 1.6; }
+.teaser .tldr strong { font-weight: 600; }
+.kicker { font-size: 12.5px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+.abstract p { text-align: justify; hyphens: auto; }
+video { display: block; width: 100%; border-radius: 10px; background: #000; }
+.steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 22px; }
+.step { background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 16px 18px; }
+.step h3 { margin: 0 0 6px; font-size: 16.5px; font-weight: 600; }
+.step h3 i { font-style: normal; color: var(--accent); margin-right: 6px; }
+.step p { margin: 0; font-size: 15.5px; color: var(--muted); }
+.mt { margin-top: 22px; }
+.tbl-wrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 10px; background: var(--card); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+th, td { padding: 8px 10px; text-align: center; }
+th:first-child, td:first-child { text-align: left; padding-left: 16px; }
+thead th { font-weight: 600; border-bottom: 1px solid var(--rule); }
+thead tr:first-child th { color: var(--muted); font-weight: 500; font-size: 13px; letter-spacing: 0.03em; }
+tbody tr + tr td { border-top: 1px solid var(--rule); }
+tr.ours td { background: var(--accent-soft); font-weight: 500; }
+td.b { font-weight: 700; color: var(--best); }
+td.u { text-decoration: underline; text-underline-offset: 3px; }
+.mean { border-left: 1px solid var(--rule); }
+.callout { background: var(--accent-soft); border-left: 4px solid var(--accent); border-radius: 8px; padding: 14px 18px; margin: 4px 0 18px; font-size: 15.5px; }
+.callout p:last-child { margin-bottom: 0; }
+.cmp { background: #fff; border: 1px solid var(--rule); border-radius: 10px; padding: 12px; }
+.cmp-scroll { overflow-x: auto; }
+.cmp-inner { min-width: 760px; }
+.cmp-head { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-size: 13.5px; font-weight: 600; color: #3b3f47; padding-bottom: 6px; }
+.cmp-head .me { color: #2c63c9; }
+.cmp img { display: block; width: 100%; height: auto; }
+.cmp-nav { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 10px; color: #3b3f47; font-size: 14px; font-variant-numeric: tabular-nums; }
+.cmp-nav button { font: 500 14px Inter, sans-serif; background: #f2f2ee; color: #1d1f24; border: 1px solid #dcdcd6; border-radius: 999px; padding: 5px 14px; cursor: pointer; }
+.cmp-nav button:hover { background: #e8e8e2; }
+.sub { font-size: 19px; font-weight: 600; margin: 34px 0 8px; }
+.note { font-size: 14px; color: var(--muted); margin-top: 10px; }
+pre {
+  background: var(--code-bg); border: 1px solid var(--rule); border-radius: 10px; padding: 16px 18px;
+  font: 13.5px/1.55 "JetBrains Mono", ui-monospace, Menlo, monospace; overflow-x: auto; margin: 0;
+}
+.bib-head { display: flex; justify-content: space-between; align-items: baseline; }
+.copy { font: 500 13.5px Inter, sans-serif; color: var(--accent); background: none; border: 1px solid var(--rule); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+footer { margin-top: 72px; padding-top: 20px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 13.5px; text-align: center; }
+@media (max-width: 760px) {
+  body { font-size: 16px; }
+  main { padding-block: 36px 56px; }
+  .teaser { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .steps { grid-template-columns: minmax(0, 1fr); }
+  .panel { padding: 8px; }
+  section { margin-top: 48px; }
+}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1><span class="acr">DCF-SAC</span>Model-Free 6D Pose Estimation via 3D Registration with Distance-Color Fields</h1>
+  <div class="authors">
+    <span>Ahyun Seo<sup>1</sup></span>
+    <span>Junhong Lee<sup>1</sup></span>
+    <span>Jongwoo Lim<sup>2,3</sup></span>
+    <span>Minsu Cho<sup>1,3</sup></span>
+  </div>
+  <div class="affil">
+    <span><sup>1</sup>POSTECH</span>
+    <span><sup>2</sup>Seoul National University</span>
+    <span><sup>3</sup>RLWRLD</span>
+  </div>
+  <div class="links">
+    <!-- TODO: arXiv link once the paper is listed -->
+    <a class="btn soon" aria-disabled="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6zM14 3.5V8h4.5z"/></svg>Paper (arXiv, coming soon)</a>
+    <a class="btn" href="https://github.com/Junhong38/Model-Free-6D-Pose-Estimation-via-3D-Registration-with-Distance-Color-Fields">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>Code</a>
+    <a class="btn" href="#video">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Video (extended)</a>
+    <a class="btn" href="#bibtex">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-7-4-7 4z"/></svg>BibTeX</a>
+  </div>
+</header>
+
+<div class="teaser">
+  <div>
+    <div class="kicker">One RGB-D reference, no CAD model</div>
+    <p class="tldr">Given a <strong>single reference view</strong> of an unseen object, we <strong>reconstruct a complete 3D mesh</strong> in the reference frame and <strong>register the query to it directly in 3D</strong>. Distance-color fields of the mesh act as lookup tables, so every pose hypothesis is verified against the full object <strong>without rendering</strong>.</p>
+    <p class="tldr" style="font-size:16px;color:var(--muted)">Highest mean AR over six benchmarks: YCB-V, YCBInEOAT, HO3D, LINEMOD, REAL275 and Toyota-Light.</p>
+  </div>
+  <figure>
+    <div class="panel"><img src="static/images/teaser.webp" alt="Three examples: reference image with the object outlined, our estimated pose on the query, and the ground-truth pose." width="2400" height="2361"></div>
+    <figcaption>Poses estimated from a single reference (left) in a new scene, under heavy occlusion, and with low reference&ndash;query overlap.</figcaption>
+  </figure>
+</div>
+
+<section class="abstract">
+  <h2>Abstract</h2>
+  <p>We address model-free 6D pose estimation, which recovers the relative pose of an arbitrary object from a pair of reference and query RGB-D images, without requiring a pre-built CAD model. Unlike existing approaches, we tackle this problem directly in 3D space by reconstructing a 3D mesh of the reference object and registering the query instance to it. With 3D rotation augmentation, our generator effectively reconstructs a complete 3D mesh directly in the reference frame, which removes the need to align the mesh to the reference view. Our Distance-Color Field Sample Consensus (DCF-SAC) efficiently performs 3D registration using distance-color fields of the reference mesh as fast lookup tables for sample-consensus scoring and pose refinement. It thereby verifies each pose hypothesis against the reconstructed mesh without costly rendering. Experiments on six benchmarks demonstrate that our method achieves state-of-the-art accuracy in model-free 6D pose estimation.</p>
+</section>
+
+<section>
+  <h2>Why reconstruct the reference?</h2>
+  <figure>
+    <div class="panel"><img src="static/images/overlap.webp" alt="Two plots of average recall against reference–query overlap." width="2400" height="808" loading="lazy"></div>
+    <figcaption><b>Accuracy versus reference&ndash;query overlap.</b> (a) Methods that encode the reference view lose most of their accuracy as the overlap decreases, whereas methods that reconstruct the object remain more accurate at low overlap. (b) Giving CoordAR a rendering of the ground-truth model at the query-nearest novel view instead of the reference view raises its accuracy at low overlap: a view that only a 3D model can provide.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>Method</h2>
+  <figure>
+    <div class="panel"><img src="static/images/pipeline.webp" alt="Overall pipeline: generative reconstruction of the reference followed by 3D registration with distance-color fields." width="2400" height="765" loading="lazy"></div>
+    <figcaption><b>Overall pipeline.</b> The reference object is reconstructed into a complete mesh with a known pose, which is then registered to the query view by sample consensus with distance-color fields.</figcaption>
+  </figure>
+  <div class="steps">
+    <div class="step">
+      <h3><i>1</i>Generative reconstruction in the reference frame</h3>
+      <p>Trained with 3D rotation augmentation, the generator outputs a complete mesh already aligned with the reference camera, so no mesh-to-view alignment step is needed.</p>
+    </div>
+    <div class="step">
+      <h3><i>2</i>Distance-color fields as lookup tables</h3>
+      <p>A distance field and a color field are built once from the mesh. Scoring and refining a pose hypothesis becomes a field lookup per query point instead of a rendering.</p>
+    </div>
+    <div class="step">
+      <h3><i>3</i>Sample consensus over correspondences</h3>
+      <p>Pose hypotheses are drawn from 3D correspondences between the query and reference point clouds, then evaluated and refined with the fields.</p>
+    </div>
+    <div class="step">
+      <h3><i>4</i>Verification against the full object</h3>
+      <p>Because the mesh is complete, each hypothesis is checked against the whole object, including parts never seen in the reference view.</p>
+    </div>
+  </div>
+  <figure class="mt">
+    <div class="panel"><img src="static/images/dcfsac.webp" alt="DCF-SAC: correspondence extraction, field construction, and sample consensus over hypotheses." width="2400" height="867" loading="lazy"></div>
+    <figcaption><b>Distance-Color Field SAmple Consensus (DCF-SAC).</b> Correspondence extraction (top) and field construction (bottom) feed sample consensus over hypotheses (right), which returns the relative pose.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>Quantitative results</h2>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr><th></th><th colspan="2">YCB-V</th><th colspan="2">YCBInEOAT</th><th colspan="2">HO3D</th><th colspan="2">LINEMOD</th><th colspan="2">REAL275</th><th colspan="2">Toyota-Light</th><th class="mean">Mean</th></tr>
+        <tr><th>Method</th><th>AR</th><th>ADD-S</th><th>AR</th><th>ADD-S</th><th>AR</th><th>ADD-S</th><th>AR</th><th>ADD(S)</th><th>AR</th><th>ADD(S)</th><th>AR</th><th>ADD(S)</th><th class="mean">AR</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Oryon</td><td>52.3</td><td>82.9</td><td>0.8</td><td>0.5</td><td>0.2</td><td>0.3</td><td>26.6</td><td>21.1</td><td>45.7</td><td>39.5</td><td>46.7</td><td>57.9</td><td class="mean">28.7</td></tr>
+        <tr><td>One2Any</td><td>72.0</td><td>85.9</td><td>35.7</td><td>81.3</td><td>29.1</td><td>81.3</td><td>56.0</td><td>54.2</td><td>53.5</td><td>49.3</td><td>51.3</td><td>65.1</td><td class="mean">49.6</td></tr>
+        <tr><td>Any6D</td><td>72.1</td><td>86.8</td><td class="u">71.5</td><td class="u">90.0</td><td class="u">70.0</td><td class="b">93.9</td><td>36.8</td><td>32.3</td><td>57.4</td><td>59.2</td><td>65.1</td><td>66.3</td><td class="mean">62.1</td></tr>
+        <tr><td>CoordAR</td><td class="u">81.8</td><td class="u">93.3</td><td>58.2</td><td>83.4</td><td>61.1</td><td>88.7</td><td class="u">74.5</td><td class="u">78.7</td><td class="b">79.3</td><td class="u">77.1</td><td class="b">77.2</td><td class="b">88.8</td><td class="mean u">72.0</td></tr>
+        <tr class="ours"><td>Ours</td><td class="b">84.2</td><td class="b">95.0</td><td class="b">75.3</td><td class="b">92.4</td><td class="b">72.8</td><td class="u">93.3</td><td class="b">76.7</td><td class="b">80.1</td><td class="u">78.5</td><td class="b">85.7</td><td class="u">73.7</td><td class="u">83.1</td><td class="mean b">76.9</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">Model-free 6D pose estimation from one RGB-D reference. AR is the BOP average recall, ADD-S is AUC, and ADD(S) is the ADD(S)-0.1d recall. <b>Bold</b>: best, <u>underline</u>: second best. ADD AUC and runtimes are in the paper.</p>
+</section>
+
+<section>
+  <h2>Qualitative comparison</h2>
+  <p>Selected examples from the six benchmarks in which our method recovers the pose and the model-free baselines do not. They illustrate typical failure modes of the baselines (occlusion, low reference&ndash;query overlap, new scenes); the tables above give the overall accuracy.</p>
+  <div class="cmp" id="cmp">
+    <div class="cmp-scroll">
+      <div class="cmp-inner">
+        <div class="cmp-head"><span>Reference</span><span>Oryon</span><span>One2Any</span><span>Any6D</span><span>CoordAR</span><span class="me">Ours</span><span>Ground truth</span></div>
+        <img id="cmp-img" src="static/images/compare/ex00.webp" alt="Comparison row: reference image, five methods, and ground truth." width="2400" height="256">
+      </div>
+    </div>
+    <div class="cmp-nav">
+      <button type="button" id="cmp-prev" aria-label="Previous example">&larr;</button>
+      <span id="cmp-count">1 / 19</span>
+      <button type="button" id="cmp-next" aria-label="Next example">&rarr;</button>
+      <button type="button" id="cmp-all" class="cmp-toggle">Show all</button>
+    </div>
+  </div>
+  <p class="note">Object outline (magenta) and axes drawn with the ground-truth model at each method's estimated pose; the per-example AR of each method is printed in its panel. Examples are from the paper and its appendix.</p>
+</section>
+
+<section id="video">
+  <div class="kicker">Extended experiment &middot; not part of the paper's evaluation</div>
+  <h2>Applying the method to full video sequences</h2>
+  <div class="callout">
+    <p><b>This is an extension beyond our main experiments.</b> The results reported in the paper and in the tables above follow the standard benchmark protocols (for example, every 10th frame on YCBInEOAT and HO3D). Here we simply run the same model-free pipeline on <b>every frame</b> of twelve full sequences to see how it behaves over a whole video.</p>
+    <p>Each frame is a separate single-reference estimate: no tracking, no temporal smoothing, and no information from other frames is used, so frame-to-frame jitter and occasional failures are expected. Each sequence is shown in full, time-scaled to 20 seconds.</p>
+  </div>
+  <video controls muted playsinline preload="metadata" poster="static/videos/qual_poster.jpg">
+    <source src="static/videos/qual.mp4" type="video/mp4">
+  </video>
+  <p class="note">Sequences: YCBInEOAT (robot manipulation) and HO3D (hand-held objects). Inset: the reference image (object outlined in yellow). Blue: object outline and axes at our per-frame estimate.</p>
+  <h3 class="sub">Comparison with baselines on selected clips</h3>
+  <p>The same per-frame setting for Any6D and CoordAR, the two strongest baselines in our tables, run with their official code on 5-second clips. The clips were <b>selected where our method succeeds and the baselines often miss</b>; they show typical failure modes, not average behaviour. The share of frames with ADD below 10% of the object diameter in each clip is printed above each panel.</p>
+  <video controls muted playsinline preload="metadata" poster="static/videos/compare_poster.jpg">
+    <source src="static/videos/compare.mp4" type="video/mp4">
+  </video>
+</section>
+
+<section id="bibtex">
+  <div class="bib-head"><h2>BibTeX</h2><button class="copy" type="button" id="copy">Copy</button></div>
+  <!-- TODO: replace the journal field with the arXiv identifier once it is assigned -->
+<pre id="bib">@article{seo2026dcfsac,
+  title   = {Model-Free 6D Pose Estimation via 3D Registration with Distance-Color Fields},
+  author  = {Seo, Ahyun and Lee, Junhong and Lim, Jongwoo and Cho, Minsu},
+  journal = {arXiv preprint},
+  year    = {2026}
+}</pre>
+</section>
+
+<footer>Page template written for this project; feel free to reuse it.</footer>
+</main>
+<script>
+(function () {
+  var N = 19, i = 0, img = document.getElementById('cmp-img'), cnt = document.getElementById('cmp-count');
+  var src = function (k) { return 'static/images/compare/ex' + (k < 10 ? '0' : '') + k + '.webp'; };
+  var show = function (k) { i = (k + N) % N; img.src = src(i); cnt.textContent = (i + 1) + ' / ' + N; };
+  document.getElementById('cmp-prev').addEventListener('click', function () { show(i - 1); });
+  document.getElementById('cmp-next').addEventListener('click', function () { show(i + 1); });
+  var inner = document.querySelector('#cmp .cmp-inner'), btn = document.getElementById('cmp-all'), all = null;
+  btn.addEventListener('click', function () {
+    if (!all) {
+      all = document.createElement('div');
+      for (var k = 0; k < N; k++) { var im = new Image(); im.src = src(k); im.alt = 'Comparison example ' + (k + 1); im.width = 2400; im.height = 256; im.style.marginTop = k ? '6px' : '0'; all.appendChild(im); }
+      all.hidden = true; inner.appendChild(all);
+    }
+    var on = all.hidden;
+    all.hidden = !on; img.hidden = on;
+    document.getElementById('cmp-prev').hidden = document.getElementById('cmp-next').hidden = cnt.hidden = on;
+    btn.textContent = on ? 'Show one at a time' : 'Show all';
+  });
+  for (var k = 1; k < N; k++) { new Image().src = src(k); }
+})();
+document.getElementById('copy').addEventListener('click', function () {
+  var b = this, t = document.getElementById('bib').textContent;
+  var done = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1500); };
+  var fallback = function () {
+    var r = document.createRange(); r.selectNodeContents(document.getElementById('bib'));
+    var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'Selected';
+  };
+  try { navigator.clipboard.writeText(t).then(done, fallback); } catch (e) { fallback(); }
+});
+</script>
+</body>
+</html>
