@@ -49,6 +49,8 @@ a:hover { text-decoration: underline; }
 .authors sup, .affil sup { font-size: 0.68em; margin-left: 1px; }
 .affil { text-align: center; color: var(--muted); margin-top: 4px; }
 .affil span { white-space: nowrap; margin: 0 9px; }
+.affil + .affil:not(.equal) { margin-top: 0; }
+@media (max-width: 520px) { .affil span { white-space: normal; display: inline-block; } }
 .affil.equal { font-size: 0.9em; margin-top: 2px; }
 .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 26px; }
 .btn {
@@ -128,7 +130,9 @@ footer { margin-top: 72px; padding-top: 20px; border-top: 1px solid var(--rule);
     <span>Minsu Cho<sup>1,4</sup></span>
   </div>
   <div class="affil">
-    <span><sup>1</sup>POSTECH</span>
+    <span><sup>1</sup>Pohang University of Science and Technology (POSTECH)</span>
+  </div>
+  <div class="affil">
     <span><sup>2</sup>KAIST</span>
     <span><sup>3</sup>Seoul National University</span>
     <span><sup>4</sup>RLWRLD</span>
